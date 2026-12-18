@@ -22,7 +22,7 @@ double g(double x)
     return cbrt(exp(-x) * cos(x) + 2.0);
 }
 
-double bisection()
+double bisection(int precision)
 {
     double a, b, tol;
     int iterations;
@@ -40,21 +40,9 @@ double bisection()
     cout << "Enter tolerance (0 to run all iterations): ";
     cin >> tol;
 
-    if (iterations <= 0)
+    if (iterations <= 0 || tol < 0 || a == b)
     {
-        cout << "\nNumber of iterations must be positive." << endl;
-        return 0;
-    }
-
-    if (tol < 0)
-    {
-        cout << "\nTolerance cannot be negative." << endl;
-        return 0;
-    }
-
-    if (a == b)
-    {
-        cout << "\nInvalid input: a and b must be different." << endl;
+        cout << "\nInvalid input." << endl;
         return 0;
     }
 
@@ -87,7 +75,7 @@ double bisection()
     double c = a;
     double prevC = a;
 
-    cout << fixed << setprecision(6);
+    cout << fixed << setprecision(precision);
     cout << "\nIter\ta\t\tb\t\tc\t\tf(a)\t\tf(b)\t\tf(c)\t\tError\t\tUpdate\n";
 
     for (int i = 1; i <= iterations; i++)
@@ -132,7 +120,7 @@ double bisection()
     return c;
 }
 
-double fixedPoint()
+double fixedPoint(int precision)
 {
     double x0, tol;
     int iterations;
@@ -148,21 +136,15 @@ double fixedPoint()
     cout << "Enter tolerance (0 to run all iterations): ";
     cin >> tol;
 
-    if (iterations <= 0)
+    if (iterations <= 0 || tol < 0)
     {
-        cout << "\nNumber of iterations must be positive." << endl;
-        return 0;
-    }
-
-    if (tol < 0)
-    {
-        cout << "\nTolerance cannot be negative." << endl;
+        cout << "\nInvalid input." << endl;
         return 0;
     }
 
     double x1 = x0;
 
-    cout << fixed << setprecision(6);
+    cout << fixed << setprecision(precision);
     cout << "\nIter\tx_n\t\tx_(n+1)\t\t|x_(n+1) - x_n|\tf(x_(n+1))\n";
 
     for (int i = 1; i <= iterations; i++)
@@ -201,7 +183,7 @@ double fixedPoint()
     return x1;
 }
 
-double newtonRaphson()
+double newtonRaphson(int precision)
 {
     double x0, tol;
     int iterations;
@@ -216,21 +198,15 @@ double newtonRaphson()
     cout << "Enter tolerance (0 to run all iterations): ";
     cin >> tol;
 
-    if (iterations <= 0)
+    if (iterations <= 0 || tol < 0)
     {
-        cout << "\nNumber of iterations must be positive." << endl;
-        return 0;
-    }
-
-    if (tol < 0)
-    {
-        cout << "\nTolerance cannot be negative." << endl;
+        cout << "\nInvalid input." << endl;
         return 0;
     }
 
     double x1 = x0;
 
-    cout << fixed << setprecision(6);
+    cout << fixed << setprecision(precision);
     cout << "\nIter\tx_n\t\tf(x_n)\t\tf'(x_n)\t\tx_(n+1)\t\tError\n";
 
     for (int i = 1; i <= iterations; i++)
@@ -278,7 +254,7 @@ double newtonRaphson()
     return x1;
 }
 
-double secant()
+double secant(int precision)
 {
     double x0, x1, tol;
     int iterations;
@@ -296,21 +272,9 @@ double secant()
     cout << "Enter tolerance (0 to run all iterations): ";
     cin >> tol;
 
-    if (iterations <= 0)
+    if (iterations <= 0 || tol < 0 || x0 == x1)
     {
-        cout << "\nNumber of iterations must be positive." << endl;
-        return 0;
-    }
-
-    if (tol < 0)
-    {
-        cout << "\nTolerance cannot be negative." << endl;
-        return 0;
-    }
-
-    if (x0 == x1)
-    {
-        cout << "\nInvalid input: x0 and x1 must be different." << endl;
+        cout << "\nInvalid input." << endl;
         return 0;
     }
 
@@ -318,7 +282,7 @@ double secant()
     double fx0 = f(x0);
     double fx1 = f(x1);
 
-    cout << fixed << setprecision(6);
+    cout << fixed << setprecision(precision);
     cout << "\nIter\tx_(n-1)\t\tx_n\t\tf(x_(n-1))\tf(x_n)\t\tx_(n+1)\t\tError\n";
 
     for (int i = 1; i <= iterations; i++)
@@ -371,13 +335,21 @@ double secant()
 int main()
 {
     int x;
+    int precision;
 
     cout << "Numerical Analysis - Root Finding Methods\n";
     cout << "Function: f(x) = e^(-x) * cos(x) - x^3 + 2\n\n";
 
+    cout << "Enter decimal places after the dot (setprecision, e.g. 6): ";
+    cin >> precision;
+    if (precision < 1 || precision > 15)
+    {
+        precision = 6;
+    }
+
     while (true)
     {
-        cout << "Enter the method you want to use:" << endl;
+        cout << "\nEnter the method you want to use:" << endl;
         cout << "1. Bisection Method" << endl;
         cout << "2. Fixed-Point Iteration" << endl;
         cout << "3. Newton-Raphson Method" << endl;
@@ -387,19 +359,19 @@ int main()
 
         if (x == 1)
         {
-            bisection();
+            bisection(precision);
         }
         else if (x == 2)
         {
-            fixedPoint();
+            fixedPoint(precision);
         }
         else if (x == 3)
         {
-            newtonRaphson();
+            newtonRaphson(precision);
         }
         else if (x == 4)
         {
-            secant();
+            secant(precision);
         }
         else
         {
@@ -411,7 +383,6 @@ int main()
 
         if (x == 1)
         {
-            cout << endl;
             continue;
         }
         else

@@ -4,24 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Numerical Methods Calculator</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <div class="page">
         <header class="header">
-            <svg class="logo-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
-                <line x1="8" y1="6" x2="16" y2="6"></line>
-                <line x1="8" y1="10" x2="8.01" y2="10"></line>
-                <line x1="12" y1="10" x2="12.01" y2="10"></line>
-                <line x1="16" y1="10" x2="16.01" y2="10"></line>
-                <line x1="8" y1="14" x2="8.01" y2="14"></line>
-                <line x1="12" y1="14" x2="12.01" y2="14"></line>
-                <line x1="16" y1="14" x2="16.01" y2="14"></line>
-                <line x1="8" y1="18" x2="8.01" y2="18"></line>
-                <line x1="12" y1="18" x2="16" y2="18"></line>
-            </svg>
-            <h1>Numerical Methods Calculator</h1>
+            <div class="header-left">
+                <svg class="logo-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                    <line x1="8" y1="6" x2="16" y2="6"></line>
+                    <line x1="8" y1="10" x2="8.01" y2="10"></line>
+                    <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                    <line x1="16" y1="10" x2="16.01" y2="10"></line>
+                    <line x1="8" y1="14" x2="8.01" y2="14"></line>
+                    <line x1="12" y1="14" x2="12.01" y2="14"></line>
+                    <line x1="16" y1="14" x2="16.01" y2="14"></line>
+                    <line x1="8" y1="18" x2="8.01" y2="18"></line>
+                    <line x1="12" y1="18" x2="16" y2="18"></line>
+                </svg>
+                <h1>Numerical Methods Calculator</h1>
+            </div>
+
+            <button type="button" id="openCodeBtn" class="code-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="16 18 22 12 16 6"></polyline>
+                    <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+                View C++ Code
+            </button>
         </header>
 
         <main class="layout">
@@ -73,9 +83,16 @@
                         <input type="number" id="inputX1" step="any" value="2">
                     </div>
 
-                    <div class="field">
-                        <label for="inputIter">Max Iterations</label>
-                        <input type="number" id="inputIter" min="1" max="5000" value="30" required>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="inputIter">Max Iterations</label>
+                            <input type="number" id="inputIter" min="1" max="5000" value="30" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="inputPrecision">Precision (digits)</label>
+                            <input type="number" id="inputPrecision" min="1" max="15" value="6" required>
+                        </div>
                     </div>
 
                     <button type="submit" class="calc-btn">
@@ -120,7 +137,10 @@
                 </div>
 
                 <div class="card table-card">
-                    <div class="table-header">Iteration Steps</div>
+                    <div class="table-header">
+                        <span>Iteration Steps</span>
+                        <span id="rowCountNote" class="row-count-note"></span>
+                    </div>
                     <div id="emptyState" class="empty-state">
                         Enter a function and click Calculate to see iteration steps.
                     </div>
@@ -135,6 +155,39 @@
         </main>
     </div>
 
-    <script src="script.js?v=2"></script>
+    <!-- C++ Code Modal with Hover Line Explainer -->
+    <div id="codeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalTitle">C++ Source Code (main.cpp)</h2>
+                    <p class="modal-sub">Hover over any line of code to see what it does and why we wrote it.</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="copyCodeBtn" class="modal-btn">Copy Code</button>
+                    <button type="button" id="closeCodeBtn" class="modal-btn close-btn">Close</button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div class="code-pane" id="codeLines"></div>
+
+                <aside class="explainer-pane" id="explainerPane">
+                    <div class="explainer-badge" id="expBadge">Line Explainer</div>
+                    <pre class="explainer-snippet" id="expSnippet">// Hover any line on the left</pre>
+                    <div class="explainer-block">
+                        <div class="explainer-label">What it does</div>
+                        <p id="expWhat">Move your mouse over any line of C++ code to see a clear explanation of what that line does.</p>
+                    </div>
+                    <div class="explainer-block">
+                        <div class="explainer-label">Why we did it</div>
+                        <p id="expWhy">Every key math step, validation check, and formatting choice is explained here so you can review or present the code easily.</p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=3"></script>
 </body>
 </html>
