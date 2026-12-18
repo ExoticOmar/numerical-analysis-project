@@ -3,506 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Numerical Analysis - Root Finding Methods</title>
+    <title>Numerical Methods Calculator</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <div>
-                <p class="course-tag">Numerical Analysis &middot; Chapter 2</p>
-                <h1>Solving Nonlinear Equations</h1>
-                <p class="subtitle">Bisection, Fixed-Point Iteration, Newton-Raphson &amp; Secant Methods</p>
-            </div>
-            <div class="header-equation">
-                <span class="eq-label">Active Function</span>
-                <div id="activeFunctionDisplay" class="eq-value">f(x) = e<sup>-x</sup> cos(x) - x<sup>3</sup> + 2</div>
-            </div>
-        </div>
-    </header>
+    <div class="page">
+        <header class="header">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+                <line x1="8" y1="10" x2="8.01" y2="10"></line>
+                <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                <line x1="16" y1="10" x2="16.01" y2="10"></line>
+                <line x1="8" y1="14" x2="8.01" y2="14"></line>
+                <line x1="12" y1="14" x2="12.01" y2="14"></line>
+                <line x1="16" y1="14" x2="16.01" y2="14"></line>
+                <line x1="8" y1="18" x2="8.01" y2="18"></line>
+                <line x1="12" y1="18" x2="16" y2="18"></line>
+            </svg>
+            <h1>Numerical Methods Calculator</h1>
+        </header>
 
-    <main class="container">
-        <!-- Function Picker Bar -->
-        <section class="card function-bar">
-            <div class="function-bar-top">
-                <div class="field grow">
-                    <label for="presetSelect">Select Function</label>
-                    <select id="presetSelect">
-                        <option value="project">Project Function: f(x) = e^(-x) * cos(x) - x^3 + 2</option>
-                        <option value="slide1">Lecture Example 1: f(x) = x^3 + 4x^2 - 10</option>
-                        <option value="slide2">Lecture Example 2: f(x) = cos(x) - x</option>
-                        <option value="slide3">Lecture Example 3: f(x) = x^4 - x - 10</option>
-                        <option value="slide4">Lecture Example 4: f(x) = x - sin(x) - 0.5</option>
-                        <option value="custom">Custom Function...</option>
-                    </select>
-                </div>
-                <div class="field small">
-                    <label for="decimalsSelect">Decimal Places</label>
-                    <select id="decimalsSelect">
-                        <option value="4">4 digits</option>
-                        <option value="6" selected>6 digits</option>
-                        <option value="8">8 digits</option>
-                        <option value="10">10 digits</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="customFuncBox" class="custom-func-grid hidden">
-                <div class="field">
-                    <label for="customF">f(x) = 0</label>
-                    <input type="text" id="customF" value="exp(-x)*cos(x) - x^3 + 2" placeholder="e.g. exp(-x)*cos(x) - x^3 + 2">
-                </div>
-                <div class="field">
-                    <label for="customDf">f'(x) <span class="hint">(optional, auto-estimated if blank)</span></label>
-                    <input type="text" id="customDf" value="-exp(-x)*(cos(x) + sin(x)) - 3*x^2" placeholder="Leave blank for numerical derivative">
-                </div>
-                <div class="field">
-                    <label for="customG">g(x) for Fixed-Point <span class="hint">(x = g(x))</span></label>
-                    <input type="text" id="customG" value="cbrt(exp(-x)*cos(x) + 2)" placeholder="e.g. cbrt(exp(-x)*cos(x) + 2)">
-                </div>
-                <p class="syntax-note">Supported functions: <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>exp</code>, <code>ln</code>/<code>log</code>, <code>sqrt</code>, <code>cbrt</code>, <code>abs</code>, <code>pi</code>, <code>e</code>, and <code>^</code> for powers.</p>
-            </div>
-        </section>
-
-        <!-- Method Navigation Tabs -->
-        <nav class="tabs" aria-label="Numerical Methods">
-            <button class="tab-btn active" data-tab="bisection">1. Bisection</button>
-            <button class="tab-btn" data-tab="fixedpoint">2. Fixed-Point</button>
-            <button class="tab-btn" data-tab="newton">3. Newton-Raphson</button>
-            <button class="tab-btn" data-tab="secant">4. Secant</button>
-            <button class="tab-btn" data-tab="compare">Compare All 4</button>
-            <button class="tab-btn" data-tab="cpp">C++ Code</button>
-        </nav>
-
-        <!-- 1. BISECTION TAB -->
-        <section id="tab-bisection" class="tab-panel active">
-            <div class="card method-card">
-                <div class="method-header">
-                    <div>
-                        <h2>Bisection Method</h2>
-                        <p class="method-desc">Brackets the root on an interval [a, b] where f(a) and f(b) have opposite signs, then halves the interval each iteration.</p>
-                    </div>
-                    <div class="formula-box">
-                        c = (a + b) / 2
-                    </div>
-                </div>
-
-                <form id="bisectionForm" class="input-grid">
+        <main class="layout">
+            <!-- Left Panel: Inputs & Team Credits -->
+            <section class="card control-card">
+                <form id="calcForm">
                     <div class="field">
-                        <label for="bi-a">Lower Bound (a)</label>
-                        <input type="number" id="bi-a" step="any" value="1" required>
+                        <label for="funcInput">Function f(x)</label>
+                        <input type="text" id="funcInput" value="exp(-x)*cos(x) - x^3 + 2" placeholder="e.g., exp(-x)*cos(x) - x^3 + 2" required>
                     </div>
+
                     <div class="field">
-                        <label for="bi-b">Upper Bound (b)</label>
-                        <input type="number" id="bi-b" step="any" value="2" required>
+                        <label for="methodSelect">Method</label>
+                        <select id="methodSelect">
+                            <option value="bisection">Bisection Method</option>
+                            <option value="fixedpoint">Fixed-Point Iteration</option>
+                            <option value="newton">Newton-Raphson Method</option>
+                            <option value="secant">Secant Method</option>
+                        </select>
                     </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Fixed-Point g(x) -->
+                    <div class="field hidden" id="fieldG">
+                        <label for="gInput">Function g(x) <span class="hint">(x = g(x))</span></label>
+                        <input type="text" id="gInput" value="cbrt(exp(-x)*cos(x) + 2)" placeholder="e.g., cbrt(exp(-x)*cos(x) + 2)">
+                    </div>
+
+                    <!-- Bisection [a, b] -->
+                    <div class="field" id="fieldA">
+                        <label for="inputA">Interval Start (a)</label>
+                        <input type="number" id="inputA" step="any" value="1">
+                    </div>
+
+                    <div class="field" id="fieldB">
+                        <label for="inputB">Interval End (b)</label>
+                        <input type="number" id="inputB" step="any" value="2">
+                    </div>
+
+                    <!-- Single / Two Initial Guesses -->
+                    <div class="field hidden" id="fieldX0">
+                        <label for="inputX0" id="labelX0">Initial Guess (x0)</label>
+                        <input type="number" id="inputX0" step="any" value="1.5">
+                    </div>
+
+                    <div class="field hidden" id="fieldX1">
+                        <label for="inputX1">Second Guess (x1)</label>
+                        <input type="number" id="inputX1" step="any" value="2">
+                    </div>
+
                     <div class="field">
-                        <label for="bi-iter">Iterations (N)</label>
-                        <input type="number" id="bi-iter" min="1" max="5000" value="30" required>
+                        <label for="inputIter">Max Iterations</label>
+                        <input type="number" id="inputIter" min="1" max="5000" value="30" required>
                     </div>
-                    <div class="field">
-                        <label for="bi-tol">Tolerance (&epsilon;)</label>
-                        <input type="number" id="bi-tol" step="any" min="0" value="0.000001">
-                    </div>
-                    <div class="field checkbox-field">
-                        <label>
-                            <input type="checkbox" id="bi-stop" checked>
-                            Stop early when error &lt; &epsilon;
-                        </label>
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn primary">Calculate</button>
-                        <button type="button" class="btn secondary" data-reset="bisection">Reset</button>
-                    </div>
+
+                    <button type="submit" class="calc-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                        </svg>
+                        Calculate
+                    </button>
                 </form>
 
-                <div id="bisectionError" class="alert error hidden"></div>
+                <div class="credits">
+                    <div class="credits-title">Project Team</div>
+                    <ul class="team-list" id="teamList">
+                        <li><span>Member 1</span> <span class="member-id">ID: 00000000</span></li>
+                        <li><span>Member 2</span> <span class="member-id">ID: 00000000</span></li>
+                        <li><span>Member 3</span> <span class="member-id">ID: 00000000</span></li>
+                        <li><span>Member 4</span> <span class="member-id">ID: 00000000</span></li>
+                    </ul>
+                </div>
+            </section>
 
-                <div id="bisectionResults" class="results-area hidden">
-                    <div class="summary-grid" id="bisectionSummary"></div>
-                    <div class="chart-wrap">
-                        <div class="section-bar">
-                            <h3>Function Graph &amp; Root</h3>
-                            <span class="chart-legend"><span class="dot blue"></span> f(x) &nbsp;&nbsp;<span class="dot red"></span> Approx. Root &nbsp;&nbsp;<span class="dot gray"></span> Midpoints</span>
+            <!-- Right Panel: Summary & Iteration Table -->
+            <section class="results-col">
+                <div id="errorBox" class="card error-card hidden"></div>
+
+                <div id="summaryCard" class="card summary-card hidden">
+                    <div class="summary-title">Result Summary</div>
+                    <div class="summary-grid">
+                        <div>
+                            <div class="metric-label">Root Found (x)</div>
+                            <div class="metric-value" id="resRoot">-</div>
                         </div>
-                        <canvas id="bisectionChart" width="900" height="300"></canvas>
-                    </div>
-                    <div class="table-section">
-                        <div class="section-bar">
-                            <h3>Iteration Table</h3>
-                            <button type="button" class="btn small-btn" data-export="bisection">Export CSV</button>
+                        <div>
+                            <div class="metric-label">f(x) Value</div>
+                            <div class="metric-value" id="resFx">-</div>
                         </div>
-                        <div class="table-scroll">
-                            <table id="bisectionTable">
-                                <thead>
-                                    <tr>
-                                        <th>Iter</th>
-                                        <th>a</th>
-                                        <th>b</th>
-                                        <th>c</th>
-                                        <th>f(a)</th>
-                                        <th>f(b)</th>
-                                        <th>f(c)</th>
-                                        <th>Error</th>
-                                        <th>Update</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
+                        <div>
+                            <div class="metric-label">Total Iterations</div>
+                            <div class="metric-value" id="resIter">-</div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- 2. FIXED-POINT TAB -->
-        <section id="tab-fixedpoint" class="tab-panel">
-            <div class="card method-card">
-                <div class="method-header">
-                    <div>
-                        <h2>Fixed-Point Iteration Method</h2>
-                        <p class="method-desc">Rewrites f(x) = 0 into x = g(x) and repeats x<sub>n+1</sub> = g(x<sub>n</sub>). Converges when |g'(x)| &lt; 1 near the root.</p>
-                        <p class="active-subfunc" id="fpGDisplay">Using g(x) = cbrt(e<sup>-x</sup> cos(x) + 2)</p>
+                <div class="card table-card">
+                    <div class="table-header">Iteration Steps</div>
+                    <div id="emptyState" class="empty-state">
+                        Enter a function and click Calculate to see iteration steps.
                     </div>
-                    <div class="formula-box">
-                        x<sub>n+1</sub> = g(x<sub>n</sub>)
+                    <div id="tableWrap" class="table-wrap hidden">
+                        <table id="stepsTable">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
                     </div>
                 </div>
-
-                <form id="fixedpointForm" class="input-grid">
-                    <div class="field">
-                        <label for="fp-x0">Initial Guess (x<sub>0</sub>)</label>
-                        <input type="number" id="fp-x0" step="any" value="1.5" required>
-                    </div>
-                    <div class="field">
-                        <label for="fp-iter">Iterations (N)</label>
-                        <input type="number" id="fp-iter" min="1" max="5000" value="30" required>
-                    </div>
-                    <div class="field">
-                        <label for="fp-tol">Tolerance (&epsilon;)</label>
-                        <input type="number" id="fp-tol" step="any" min="0" value="0.000001">
-                    </div>
-                    <div class="field checkbox-field">
-                        <label>
-                            <input type="checkbox" id="fp-stop" checked>
-                            Stop early when |x<sub>n+1</sub> - x<sub>n</sub>| &lt; &epsilon;
-                        </label>
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn primary">Calculate</button>
-                        <button type="button" class="btn secondary" data-reset="fixedpoint">Reset</button>
-                    </div>
-                </form>
-
-                <div id="fixedpointError" class="alert error hidden"></div>
-
-                <div id="fixedpointResults" class="results-area hidden">
-                    <div class="summary-grid" id="fixedpointSummary"></div>
-                    <div class="chart-wrap">
-                        <div class="section-bar">
-                            <h3>Fixed-Point Graph (y = g(x) and y = x)</h3>
-                            <span class="chart-legend"><span class="dot blue"></span> y = g(x) &nbsp;&nbsp;<span class="dot green"></span> y = x &nbsp;&nbsp;<span class="dot red"></span> Fixed Point</span>
-                        </div>
-                        <canvas id="fixedpointChart" width="900" height="300"></canvas>
-                    </div>
-                    <div class="table-section">
-                        <div class="section-bar">
-                            <h3>Iteration Table</h3>
-                            <button type="button" class="btn small-btn" data-export="fixedpoint">Export CSV</button>
-                        </div>
-                        <div class="table-scroll">
-                            <table id="fixedpointTable">
-                                <thead>
-                                    <tr>
-                                        <th>Iter</th>
-                                        <th>x<sub>n</sub></th>
-                                        <th>x<sub>n+1</sub> = g(x<sub>n</sub>)</th>
-                                        <th>|x<sub>n+1</sub> - x<sub>n</sub>|</th>
-                                        <th>f(x<sub>n+1</sub>)</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 3. NEWTON-RAPHSON TAB -->
-        <section id="tab-newton" class="tab-panel">
-            <div class="card method-card">
-                <div class="method-header">
-                    <div>
-                        <h2>Newton-Raphson Method</h2>
-                        <p class="method-desc">Uses the tangent line at x<sub>n</sub> to find the next approximation. Offers fast quadratic convergence when f'(x) &ne; 0.</p>
-                        <p class="active-subfunc" id="nrDfDisplay">Derivative: f'(x) = -e<sup>-x</sup>(cos(x) + sin(x)) - 3x<sup>2</sup></p>
-                    </div>
-                    <div class="formula-box">
-                        x<sub>n+1</sub> = x<sub>n</sub> - f(x<sub>n</sub>) / f'(x<sub>n</sub>)
-                    </div>
-                </div>
-
-                <form id="newtonForm" class="input-grid">
-                    <div class="field">
-                        <label for="nr-x0">Initial Guess (x<sub>0</sub>)</label>
-                        <input type="number" id="nr-x0" step="any" value="1.5" required>
-                    </div>
-                    <div class="field">
-                        <label for="nr-iter">Iterations (N)</label>
-                        <input type="number" id="nr-iter" min="1" max="5000" value="30" required>
-                    </div>
-                    <div class="field">
-                        <label for="nr-tol">Tolerance (&epsilon;)</label>
-                        <input type="number" id="nr-tol" step="any" min="0" value="0.000001">
-                    </div>
-                    <div class="field checkbox-field">
-                        <label>
-                            <input type="checkbox" id="nr-stop" checked>
-                            Stop early when error &lt; &epsilon;
-                        </label>
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn primary">Calculate</button>
-                        <button type="button" class="btn secondary" data-reset="newton">Reset</button>
-                    </div>
-                </form>
-
-                <div id="newtonError" class="alert error hidden"></div>
-
-                <div id="newtonResults" class="results-area hidden">
-                    <div class="summary-grid" id="newtonSummary"></div>
-                    <div class="chart-wrap">
-                        <div class="section-bar">
-                            <h3>Function Graph &amp; Newton Steps</h3>
-                            <span class="chart-legend"><span class="dot blue"></span> f(x) &nbsp;&nbsp;<span class="dot red"></span> Approx. Root &nbsp;&nbsp;<span class="dot gray"></span> Iterations</span>
-                        </div>
-                        <canvas id="newtonChart" width="900" height="300"></canvas>
-                    </div>
-                    <div class="table-section">
-                        <div class="section-bar">
-                            <h3>Iteration Table</h3>
-                            <button type="button" class="btn small-btn" data-export="newton">Export CSV</button>
-                        </div>
-                        <div class="table-scroll">
-                            <table id="newtonTable">
-                                <thead>
-                                    <tr>
-                                        <th>Iter</th>
-                                        <th>x<sub>n</sub></th>
-                                        <th>f(x<sub>n</sub>)</th>
-                                        <th>f'(x<sub>n</sub>)</th>
-                                        <th>x<sub>n+1</sub></th>
-                                        <th>|x<sub>n+1</sub> - x<sub>n</sub>|</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 4. SECANT TAB -->
-        <section id="tab-secant" class="tab-panel">
-            <div class="card method-card">
-                <div class="method-header">
-                    <div>
-                        <h2>Secant Method</h2>
-                        <p class="method-desc">Approximates the derivative in Newton's method using a secant line through two points x<sub>n-1</sub> and x<sub>n</sub>, avoiding f'(x).</p>
-                    </div>
-                    <div class="formula-box">
-                        x<sub>n+1</sub> = x<sub>n</sub> - f(x<sub>n</sub>)(x<sub>n</sub> - x<sub>n-1</sub>) / (f(x<sub>n</sub>) - f(x<sub>n-1</sub>))
-                    </div>
-                </div>
-
-                <form id="secantForm" class="input-grid">
-                    <div class="field">
-                        <label for="sec-x0">First Guess (x<sub>0</sub>)</label>
-                        <input type="number" id="sec-x0" step="any" value="1" required>
-                    </div>
-                    <div class="field">
-                        <label for="sec-x1">Second Guess (x<sub>1</sub>)</label>
-                        <input type="number" id="sec-x1" step="any" value="2" required>
-                    </div>
-                    <div class="field">
-                        <label for="sec-iter">Iterations (N)</label>
-                        <input type="number" id="sec-iter" min="1" max="5000" value="30" required>
-                    </div>
-                    <div class="field">
-                        <label for="sec-tol">Tolerance (&epsilon;)</label>
-                        <input type="number" id="sec-tol" step="any" min="0" value="0.000001">
-                    </div>
-                    <div class="field checkbox-field">
-                        <label>
-                            <input type="checkbox" id="sec-stop" checked>
-                            Stop early when |x<sub>n+1</sub> - x<sub>n</sub>| &lt; &epsilon;
-                        </label>
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn primary">Calculate</button>
-                        <button type="button" class="btn secondary" data-reset="secant">Reset</button>
-                    </div>
-                </form>
-
-                <div id="secantError" class="alert error hidden"></div>
-
-                <div id="secantResults" class="results-area hidden">
-                    <div class="summary-grid" id="secantSummary"></div>
-                    <div class="chart-wrap">
-                        <div class="section-bar">
-                            <h3>Function Graph &amp; Secant Steps</h3>
-                            <span class="chart-legend"><span class="dot blue"></span> f(x) &nbsp;&nbsp;<span class="dot red"></span> Approx. Root &nbsp;&nbsp;<span class="dot gray"></span> Iterations</span>
-                        </div>
-                        <canvas id="secantChart" width="900" height="300"></canvas>
-                    </div>
-                    <div class="table-section">
-                        <div class="section-bar">
-                            <h3>Iteration Table</h3>
-                            <button type="button" class="btn small-btn" data-export="secant">Export CSV</button>
-                        </div>
-                        <div class="table-scroll">
-                            <table id="secantTable">
-                                <thead>
-                                    <tr>
-                                        <th>Iter</th>
-                                        <th>x<sub>n-1</sub></th>
-                                        <th>x<sub>n</sub></th>
-                                        <th>f(x<sub>n-1</sub>)</th>
-                                        <th>f(x<sub>n</sub>)</th>
-                                        <th>x<sub>n+1</sub></th>
-                                        <th>|x<sub>n+1</sub> - x<sub>n</sub>|</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- COMPARE ALL 4 TAB -->
-        <section id="tab-compare" class="tab-panel">
-            <div class="card method-card">
-                <div class="method-header">
-                    <div>
-                        <h2>Compare All Four Methods</h2>
-                        <p class="method-desc">Run Bisection, Fixed-Point, Newton-Raphson, and Secant side by side on the active function to compare speed and accuracy.</p>
-                    </div>
-                </div>
-
-                <form id="compareForm" class="input-grid">
-                    <div class="field">
-                        <label for="cmp-a">Interval a / Secant x<sub>0</sub></label>
-                        <input type="number" id="cmp-a" step="any" value="1" required>
-                    </div>
-                    <div class="field">
-                        <label for="cmp-b">Interval b / Secant x<sub>1</sub></label>
-                        <input type="number" id="cmp-b" step="any" value="2" required>
-                    </div>
-                    <div class="field">
-                        <label for="cmp-x0">Initial Guess x<sub>0</sub> (FP &amp; NR)</label>
-                        <input type="number" id="cmp-x0" step="any" value="1.5" required>
-                    </div>
-                    <div class="field">
-                        <label for="cmp-iter">Max Iterations</label>
-                        <input type="number" id="cmp-iter" min="1" max="5000" value="50" required>
-                    </div>
-                    <div class="field">
-                        <label for="cmp-tol">Tolerance (&epsilon;)</label>
-                        <input type="number" id="cmp-tol" step="any" min="0" value="0.000001">
-                    </div>
-                    <div class="actions">
-                        <button type="submit" class="btn primary">Run Comparison</button>
-                    </div>
-                </form>
-
-                <div id="compareError" class="alert error hidden"></div>
-
-                <div id="compareResults" class="results-area hidden">
-                    <div class="table-section">
-                        <h3>Comparison Summary</h3>
-                        <div class="table-scroll">
-                            <table id="compareTable">
-                                <thead>
-                                    <tr>
-                                        <th>Method</th>
-                                        <th>Iterations</th>
-                                        <th>Approximate Root</th>
-                                        <th>|f(root)|</th>
-                                        <th>Final Error</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="chart-wrap">
-                        <div class="section-bar">
-                            <h3>Convergence Speed (log<sub>10</sub> Error vs Iteration)</h3>
-                            <span class="chart-legend">
-                                <span class="dot blue"></span> Bisection &nbsp;&nbsp;
-                                <span class="dot green"></span> Fixed-Point &nbsp;&nbsp;
-                                <span class="dot red"></span> Newton-Raphson &nbsp;&nbsp;
-                                <span class="dot orange"></span> Secant
-                            </span>
-                        </div>
-                        <canvas id="compareChart" width="900" height="320"></canvas>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- C++ CODE TAB -->
-        <section id="tab-cpp" class="tab-panel">
-            <div class="card method-card">
-                <div class="section-bar">
-                    <div>
-                        <h2>C++ Implementation (main.cpp)</h2>
-                        <p class="method-desc">Complete C++ console version implementing the same 4 methods for f(x) = e<sup>-x</sup>cos(x) - x<sup>3</sup> + 2.</p>
-                    </div>
-                    <button type="button" id="copyCppBtn" class="btn secondary">Copy C++ Code</button>
-                </div>
-                <pre class="code-block"><code id="cppCodeView"></code></pre>
-            </div>
-        </section>
-
-        <!-- GROUP MEMBERS SECTION -->
-        <section class="card team-card">
-            <div class="section-bar">
-                <h2>Project Group Members</h2>
-                <span class="team-note">Numerical Analysis Course Project</span>
-            </div>
-            <div class="team-grid" id="teamGrid">
-                <div class="member-box">
-                    <div class="member-name">Student Name 1</div>
-                    <div class="member-id">ID: 00000000</div>
-                </div>
-                <div class="member-box">
-                    <div class="member-name">Student Name 2</div>
-                    <div class="member-id">ID: 00000000</div>
-                </div>
-                <div class="member-box">
-                    <div class="member-name">Student Name 3</div>
-                    <div class="member-id">ID: 00000000</div>
-                </div>
-                <div class="member-box">
-                    <div class="member-name">Student Name 4</div>
-                    <div class="member-id">ID: 00000000</div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer class="site-footer">
-        <div class="container">
-            Numerical Analysis Project &middot; Chapter 2: Root-Finding Methods
-        </div>
-    </footer>
+            </section>
+        </main>
+    </div>
 
     <script src="script.js"></script>
 </body>
