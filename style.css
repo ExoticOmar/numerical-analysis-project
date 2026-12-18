@@ -285,67 +285,39 @@ select:focus {
     word-break: break-word;
 }
 
-/* Verification Buttons Bar */
+/* Toggle Error Button Bar */
 .verify-bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 18px;
-    padding-top: 15px;
+    margin-top: 16px;
+    padding-top: 14px;
     border-top: 1px solid #1e3554;
 }
 
-.check-iter-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.check-iter-group label {
-    font-size: 12px;
-    color: #94a3b8;
-    font-weight: 500;
-}
-
-.check-iter-group input[type="number"] {
-    width: 72px;
-    padding: 6px 8px;
-    font-size: 13px;
-    text-align: center;
-}
-
 .tool-btn {
-    padding: 7px 13px;
+    padding: 8px 14px;
     font-size: 13px;
     font-weight: 600;
-    color: #e0f2fe;
-    background-color: #153156;
-    border: 1px solid #2b588f;
+    color: #bae6fd;
+    background-color: #123645;
+    border: 1px solid #1f6b85;
     border-radius: 7px;
     cursor: pointer;
     transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .tool-btn:hover {
-    background-color: #1d4272;
-    border-color: #38bdf8;
-}
-
-.tool-btn.accent-btn {
-    background-color: #123645;
-    border-color: #1f6b85;
-    color: #bae6fd;
-}
-
-.tool-btn.accent-btn:hover {
     background-color: #18495d;
     border-color: #38bdf8;
 }
 
-/* Verification & Error Panels */
+.tool-btn.active {
+    background-color: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+/* Error Analysis Panel */
 .verify-panel {
     margin-top: 14px;
     padding: 14px 16px;
@@ -389,38 +361,6 @@ select:focus {
     background-color: #3a141c;
     color: #fca5a5;
     border-color: #8b2635;
-}
-
-.verify-sub-line {
-    margin-top: 8px;
-    font-size: 13px;
-}
-
-.verify-key {
-    color: #94a3b8;
-    margin-right: 6px;
-}
-
-.mono-val {
-    font-family: Consolas, "Courier New", monospace;
-    color: #ffffff;
-    font-weight: 600;
-}
-
-.mono-val.highlight-val {
-    color: #38bdf8;
-}
-
-.sub-formula {
-    margin-top: 5px;
-    padding: 8px 10px;
-    background-color: #07101d;
-    border: 1px solid #1b304f;
-    border-radius: 6px;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 12px;
-    color: #7dd3fc;
-    word-break: break-word;
 }
 
 .error-metrics-grid {

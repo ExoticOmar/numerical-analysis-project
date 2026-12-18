@@ -478,47 +478,11 @@ function renderTable(res, showAll) {
 }
 
 // ============================================================
-// Check Root (Substitute into original f(x)) & Error Analysis
+// Toggleable Absolute & Relative Error Analysis
 // ============================================================
-function runCheckRoot() {
-    if (!lastState || lastState.res.iterRoots.length === 0) return;
+let errorPanelOpen = false;
 
-    const { f, exprText, res, precision } = lastState;
-    const iterInput = document.getElementById("checkIterInput");
-    let k = parseInt(iterInput.value, 10);
-    if (!Number.isFinite(k) || k < 1) k = 1;
-    if (k > res.iterations) k = res.iterations;
-    iterInput.value = String(k);
-
-    const xVal = res.iterRoots[k - 1];
-    const fxVal = f(xVal);
-    const xFormatted = xVal.toFixed(precision);
-
-    // Replace standalone variable x with (xVal) without touching "exp"
-    const substituted = exprText.replace(/\bx\b/gi, "(" + xFormatted + ")");
-
-    document.getElementById("checkTitle").textContent = "Root Check After Iteration " + k;
-    document.getElementById("checkRootVal").textContent = "x_" + k + " = " + xFormatted;
-    document.getElementById("checkFormula").textContent = "f(" + xFormatted + ") = " + substituted;
-    document.getElementById("checkFxVal").innerHTML = formatNum(fxVal, precision);
-
-    const pill = document.getElementById("checkStatus");
-    pill.className = "status-pill";
-    const absFx = Math.abs(fxVal);
-    if (absFx < 1e-4) {
-        pill.textContent = "Valid Root (f(x) ~ 0)";
-    } else if (absFx < 0.05) {
-        pill.textContent = "Close (try more iterations)";
-        pill.classList.add("warn");
-    } else {
-        pill.textContent = "Not close to 0 yet";
-        pill.classList.add("bad");
-    }
-
-    document.getElementById("checkBox").classList.remove("hidden");
-}
-
-function runErrorAnalysis() {
+function updateErrorPanelContent() {
     if (!lastState || lastState.res.iterRoots.length === 0) return;
 
     const { res, precision } = lastState;
@@ -554,8 +518,26 @@ function runErrorAnalysis() {
         explain.textContent =
             "The difference between the last two iterations is still noticeable. Try increasing Max Iterations or picking closer initial values.";
     }
+}
 
-    document.getElementById("errorPanel").classList.remove("hidden");
+function toggleErrorPanel() {
+    if (!lastState) return;
+    const panel = document.getElementById("errorPanel");
+    const btn = document.getElementById("showErrorBtn");
+
+    errorPanelOpen = !errorPanelOpen;
+    if (errorPanelOpen) {
+        updateErrorPanelContent();
+        panel.classList.remove("hidden");
+        btn.classList.add("active");
+        btn.setAttribute("aria-expanded", "true");
+        btn.textContent = "Hide Absolute & Relative Error";
+    } else {
+        panel.classList.add("hidden");
+        btn.classList.remove("active");
+        btn.setAttribute("aria-expanded", "false");
+        btn.textContent = "Show Absolute & Relative Error";
+    }
 }
 
 // ============================================================
@@ -604,8 +586,6 @@ function calculate(e) {
     const tableWrap = document.getElementById("tableWrap");
 
     errorBox.classList.add("hidden");
-    document.getElementById("checkBox").classList.add("hidden");
-    document.getElementById("errorPanel").classList.add("hidden");
 
     try {
         const exprText = document.getElementById("funcInput").value.trim();
@@ -643,9 +623,9 @@ function calculate(e) {
         document.getElementById("resFx").innerHTML = formatNum(res.fx, precision);
         document.getElementById("resIter").textContent = res.iterations;
 
-        const checkIterInput = document.getElementById("checkIterInput");
-        checkIterInput.max = String(res.iterations);
-        checkIterInput.value = String(res.iterations);
+        if (errorPanelOpen) {
+            updateErrorPanelContent();
+        }
 
         summaryCard.classList.remove("hidden");
 
@@ -670,8 +650,7 @@ methodSelect.addEventListener("change", () => {
 
 precisionInput.addEventListener("change", () => calculate());
 document.getElementById("calcForm").addEventListener("submit", calculate);
-document.getElementById("checkRootBtn").addEventListener("click", runCheckRoot);
-document.getElementById("showErrorBtn").addEventListener("click", runErrorAnalysis);
+document.getElementById("showErrorBtn").addEventListener("click", toggleErrorPanel);
 
 // ============================================================
 // C++ Source Code & Interactive Line-by-Line Hover Explainer

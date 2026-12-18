@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Numerical Methods Calculator</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
     <div class="page">
@@ -42,9 +42,7 @@
                         <label for="funcInput">Function f(x)</label>
                         <input type="text" id="funcInput" value="exp(-x)*cos(x) - x^3 + 2" placeholder="e.g., exp(-x)*cos(x) - x^3 + 2" required>
                         <div class="func-help">
-                            <strong>How to enter a function:</strong> Use <code>x</code> as the variable with <code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>^</code> (power) and parentheses <code>( )</code>.<br>
-                            <strong>Supported:</strong> <code>exp(x)</code>, <code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code>, <code>sqrt(x)</code>, <code>cbrt(x)</code>, <code>ln(x)</code>, <code>log10(x)</code>, <code>abs(x)</code>, <code>pi</code>, <code>e</code>.<br>
-                            <strong>Examples:</strong> <code>x^3 + 4*x^2 - 10</code> &middot; <code>x*log10(x) - 1.2</code>
+                            Use <code>x</code> with <code>+ - * / ^ ( )</code> and <code>exp</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>sqrt</code>, <code>cbrt</code>, <code>ln</code>, <code>log10</code>, <code>abs</code>, <code>pi</code>, <code>e</code>.
                         </div>
                     </div>
 
@@ -134,34 +132,9 @@
                         </div>
                     </div>
 
-                    <!-- Check Root & Error Buttons -->
+                    <!-- Toggle Absolute & Relative Error -->
                     <div class="verify-bar">
-                        <div class="check-iter-group">
-                            <label for="checkIterInput">After iter #</label>
-                            <input type="number" id="checkIterInput" min="1" value="1">
-                            <button type="button" id="checkRootBtn" class="tool-btn">Check Root in f(x)</button>
-                        </div>
-                        <button type="button" id="showErrorBtn" class="tool-btn accent-btn">Absolute &amp; Relative Error</button>
-                    </div>
-
-                    <!-- Check Root Substitution Box -->
-                    <div id="checkBox" class="verify-panel hidden">
-                        <div class="verify-panel-header">
-                            <span class="verify-title" id="checkTitle">Root Verification</span>
-                            <span class="status-pill" id="checkStatus">Verified</span>
-                        </div>
-                        <div class="verify-sub-line">
-                            <span class="verify-key">Approximate Root:</span>
-                            <span class="mono-val" id="checkRootVal">-</span>
-                        </div>
-                        <div class="verify-sub-line">
-                            <span class="verify-key">Substituted into f(x):</span>
-                            <div class="sub-formula" id="checkFormula">-</div>
-                        </div>
-                        <div class="verify-sub-line">
-                            <span class="verify-key">Result f(x):</span>
-                            <span class="mono-val highlight-val" id="checkFxVal">-</span>
-                        </div>
+                        <button type="button" id="showErrorBtn" class="tool-btn accent-btn" aria-expanded="false">Show Absolute &amp; Relative Error</button>
                     </div>
 
                     <!-- Absolute & Relative Error Box -->
@@ -236,6 +209,6 @@
         </div>
     </div>
 
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=6"></script>
 </body>
 </html>
