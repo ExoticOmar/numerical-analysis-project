@@ -528,19 +528,15 @@ function runErrorAnalysis() {
 
     const absErr = Math.abs(xCurr - xPrev);
     const relErr = xCurr !== 0 ? absErr / Math.abs(xCurr) : 0;
-    const relPct = relErr * 100;
-    const residual = Math.abs(res.fx);
 
     document.getElementById("valAbsErr").innerHTML = formatNum(absErr, precision);
     document.getElementById("valRelErr").innerHTML = formatNum(relErr, precision);
-    document.getElementById("valRelPct").innerHTML = formatNum(relPct, precision) + "%";
-    document.getElementById("valResidual").innerHTML = formatNum(residual, precision);
 
     const pill = document.getElementById("errStatus");
     const explain = document.getElementById("errExplain");
     pill.className = "status-pill";
 
-    if (absErr < 1e-5 && residual < 1e-5) {
+    if (absErr < 1e-5 && relErr < 1e-5) {
         pill.textContent = "High Accuracy";
         explain.textContent =
             "Comparing iteration " + n + " (" + xCurr.toFixed(precision) + ") with iteration " +
