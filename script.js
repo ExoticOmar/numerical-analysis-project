@@ -1,7 +1,7 @@
 // ============================================================
 // Math Expression Parser
 // Supports: +, -, *, /, ^, (), x, pi, e, sin, cos, tan,
-//           exp, ln, log, sqrt, cbrt, abs
+//           exp, ln, log, log10, sqrt, cbrt, abs
 // ============================================================
 function compileExpr(raw) {
     const tokens = tokenize(raw);
@@ -75,7 +75,7 @@ function compileExpr(raw) {
                 sin: Math.sin, cos: Math.cos, tan: Math.tan,
                 asin: Math.asin, acos: Math.acos, atan: Math.atan,
                 exp: Math.exp, ln: Math.log, log: Math.log,
-                sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs
+                log10: Math.log10, sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs
             };
 
             if (funcs[name]) {
@@ -185,75 +185,128 @@ function solveBisection(f, a, b, maxIter, precision) {
     }
 
     const rows = [];
+    const iterRoots = [];
+    const initialPrev = a;
     let c = a;
     let fc = fa;
 
     for (let n = 1; n <= maxIter; n++) {
         c = a + (b - a) / 2;
         fc = f(c);
+        iterRoots.push(c);
 
-        rows.push([
-            n,
-            formatNum(a, precision),
-            formatNum(b, precision),
-            formatNum(c, precision),
-            formatNum(fa, precision),
-            formatNum(fb, precision),
-            formatNum(fc, precision)
-        ]);
+        let update = "";
+        const rowA = a, rowB = b, rowFa = fa, rowFb = fb;
 
-        if (fc === 0 || Math.abs(b - a) / 2 < 1e-13) break;
-
-        if ((fa > 0) !== (fc > 0)) {
+        if (fc === 0) {
+            update = "Exact Root";
+        } else if ((fa > 0) !== (fc > 0)) {
             b = c;
             fb = fc;
+            update = "b = c";
         } else {
             a = c;
             fa = fc;
+            update = "a = c";
         }
+
+        rows.push([
+            n,
+            formatNum(rowA, precision),
+            formatNum(rowB, precision),
+            formatNum(c, precision),
+            formatNum(rowFa, precision),
+            formatNum(rowFb, precision),
+            formatNum(fc, precision),
+            update
+        ]);
+
+        if (fc === 0 || Math.abs(b - a) / 2 < 1e-13) break;
     }
 
     return {
         root: c,
         fx: fc,
         iterations: rows.length,
-        headers: ["n", "a", "b", "c", "f(a)", "f(b)", "f(c)"],
+        iterRoots,
+        initialPrev,
+        headers: ["n", "a", "b", "c", "f(a)", "f(b)", "f(c)", "Update"],
         accentCol: 3,
         rows
     };
 }
 
-function solveFixedPoint(f, g, x0, maxIter, precision) {
+function solveFalsePosition(f, a, b, maxIter, precision) {
+    if (a === b) throw new Error("Interval start (a) and end (b) must be different.");
+    if (a > b) [a, b] = [b, a];
+
+    let fa = f(a);
+    let fb = f(b);
+    if (!Number.isFinite(fa) || !Number.isFinite(fb)) {
+        throw new Error("f(a) or f(b) is undefined.");
+    }
+    if ((fa > 0) === (fb > 0) && fa !== 0 && fb !== 0) {
+        throw new Error("Wrong interval: f(a) and f(b) must have opposite signs.");
+    }
+
     const rows = [];
-    let x1 = x0;
+    const iterRoots = [];
+    const initialPrev = a;
+    let c = a;
+    let prevC = a;
+    let fc = fa;
 
     for (let n = 1; n <= maxIter; n++) {
-        x1 = g(x0);
-        if (!Number.isFinite(x1) || Math.abs(x1) > 1e12) {
-            throw new Error("Method diverged at iteration " + n + ". Try another g(x) or x0.");
+        const denom = fb - fa;
+        if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) {
+            if (rows.length === 0) throw new Error("Division by zero: f(b) - f(a) is 0.");
+            break;
         }
 
-        const err = Math.abs(x1 - x0);
-        const fx1 = f(x1);
+        c = b - (fb * (b - a)) / denom;
+        fc = f(c);
+        iterRoots.push(c);
+
+        let update = "";
+        const rowA = a, rowB = b, rowFa = fa, rowFb = fb;
+
+        if (fc === 0) {
+            update = "Exact Root";
+        } else if ((fa > 0) !== (fc > 0)) {
+            b = c;
+            fb = fc;
+            update = "b = c";
+        } else {
+            a = c;
+            fa = fc;
+            update = "a = c";
+        }
 
         rows.push([
             n,
-            formatNum(x0, precision),
-            formatNum(x1, precision),
-            formatNum(err, precision),
-            formatNum(fx1, precision)
+            formatNum(rowA, precision),
+            formatNum(rowB, precision),
+            formatNum(c, precision),
+            formatNum(rowFa, precision),
+            formatNum(rowFb, precision),
+            formatNum(fc, precision),
+            update
         ]);
 
-        if (err < 1e-12 || fx1 === 0) break;
-        x0 = x1;
+        if (fc === 0 || (n > 1 && Math.abs(c - prevC) < 1e-12) || Math.abs(fc) < 1e-13) {
+            break;
+        }
+        prevC = c;
     }
 
     return {
-        root: x1,
-        fx: f(x1),
+        root: c,
+        fx: fc,
         iterations: rows.length,
-        headers: ["n", "x0", "x1 = g(x0)", "|x1 - x0|", "f(x1)"],
-        accentCol: 2,
+        iterRoots,
+        initialPrev,
+        headers: ["n", "a", "b", "c", "f(a)", "f(b)", "f(c)", "Update"],
+        accentCol: 3,
         rows
     };
 }
@@ -262,6 +315,8 @@ function solveNewton(f, x0, maxIter, precision) {
     const h = 1e-6;
     const df = (x) => (f(x + h) - f(x - h)) / (2 * h);
     const rows = [];
+    const iterRoots = [];
+    const initialPrev = x0;
     let x1 = x0;
 
     for (let n = 1; n <= maxIter; n++) {
@@ -281,6 +336,8 @@ function solveNewton(f, x0, maxIter, precision) {
         }
 
         const fx1 = f(x1);
+        iterRoots.push(x1);
+
         rows.push([
             n,
             formatNum(x0, precision),
@@ -298,6 +355,8 @@ function solveNewton(f, x0, maxIter, precision) {
         root: x1,
         fx: f(x1),
         iterations: rows.length,
+        iterRoots,
+        initialPrev,
         headers: ["n", "x0", "f(x0)", "f'(x0)", "x1", "f(x1)"],
         accentCol: 4,
         rows
@@ -308,6 +367,8 @@ function solveSecant(f, x0, x1, maxIter, precision) {
     if (x0 === x1) throw new Error("First guess (x0) and second guess (x1) must be different.");
 
     const rows = [];
+    const iterRoots = [];
+    const initialPrev = x1;
     let fx0 = f(x0);
     let fx1 = f(x1);
     let x2 = x1;
@@ -325,6 +386,8 @@ function solveSecant(f, x0, x1, maxIter, precision) {
         }
 
         const fx2 = f(x2);
+        iterRoots.push(x2);
+
         rows.push([
             n,
             formatNum(x0, precision),
@@ -345,6 +408,8 @@ function solveSecant(f, x0, x1, maxIter, precision) {
         root: x2,
         fx: f(x2),
         iterations: rows.length,
+        iterRoots,
+        initialPrev,
         headers: ["n", "x0", "x1", "x2", "f(x2)"],
         accentCol: 3,
         rows
@@ -354,7 +419,7 @@ function solveSecant(f, x0, x1, maxIter, precision) {
 // ============================================================
 // Fast Table Rendering (prevents DOM lag for 1000+ rows)
 // ============================================================
-let lastResult = null;
+let lastState = null;
 
 function buildRowHtml(row, accentCol) {
     let html = "<tr>";
@@ -413,10 +478,94 @@ function renderTable(res, showAll) {
 }
 
 // ============================================================
+// Check Root (Substitute into original f(x)) & Error Analysis
+// ============================================================
+function runCheckRoot() {
+    if (!lastState || lastState.res.iterRoots.length === 0) return;
+
+    const { f, exprText, res, precision } = lastState;
+    const iterInput = document.getElementById("checkIterInput");
+    let k = parseInt(iterInput.value, 10);
+    if (!Number.isFinite(k) || k < 1) k = 1;
+    if (k > res.iterations) k = res.iterations;
+    iterInput.value = String(k);
+
+    const xVal = res.iterRoots[k - 1];
+    const fxVal = f(xVal);
+    const xFormatted = xVal.toFixed(precision);
+
+    // Replace standalone variable x with (xVal) without touching "exp"
+    const substituted = exprText.replace(/\bx\b/gi, "(" + xFormatted + ")");
+
+    document.getElementById("checkTitle").textContent = "Root Check After Iteration " + k;
+    document.getElementById("checkRootVal").textContent = "x_" + k + " = " + xFormatted;
+    document.getElementById("checkFormula").textContent = "f(" + xFormatted + ") = " + substituted;
+    document.getElementById("checkFxVal").innerHTML = formatNum(fxVal, precision);
+
+    const pill = document.getElementById("checkStatus");
+    pill.className = "status-pill";
+    const absFx = Math.abs(fxVal);
+    if (absFx < 1e-4) {
+        pill.textContent = "Valid Root (f(x) ~ 0)";
+    } else if (absFx < 0.05) {
+        pill.textContent = "Close (try more iterations)";
+        pill.classList.add("warn");
+    } else {
+        pill.textContent = "Not close to 0 yet";
+        pill.classList.add("bad");
+    }
+
+    document.getElementById("checkBox").classList.remove("hidden");
+}
+
+function runErrorAnalysis() {
+    if (!lastState || lastState.res.iterRoots.length === 0) return;
+
+    const { res, precision } = lastState;
+    const n = res.iterRoots.length;
+    const xCurr = res.iterRoots[n - 1];
+    const xPrev = n >= 2 ? res.iterRoots[n - 2] : res.initialPrev;
+
+    const absErr = Math.abs(xCurr - xPrev);
+    const relErr = xCurr !== 0 ? absErr / Math.abs(xCurr) : 0;
+    const relPct = relErr * 100;
+    const residual = Math.abs(res.fx);
+
+    document.getElementById("valAbsErr").innerHTML = formatNum(absErr, precision);
+    document.getElementById("valRelErr").innerHTML = formatNum(relErr, precision);
+    document.getElementById("valRelPct").innerHTML = formatNum(relPct, precision) + "%";
+    document.getElementById("valResidual").innerHTML = formatNum(residual, precision);
+
+    const pill = document.getElementById("errStatus");
+    const explain = document.getElementById("errExplain");
+    pill.className = "status-pill";
+
+    if (absErr < 1e-5 && residual < 1e-5) {
+        pill.textContent = "High Accuracy";
+        explain.textContent =
+            "Comparing iteration " + n + " (" + xCurr.toFixed(precision) + ") with iteration " +
+            (n >= 2 ? (n - 1) : 0) + " (" + xPrev.toFixed(precision) +
+            ") shows a tiny absolute and relative error, confirming that the approximate root is accurate.";
+    } else if (absErr < 1e-2) {
+        pill.textContent = "Converging";
+        pill.classList.add("warn");
+        explain.textContent =
+            "The root is converging between iteration " + (n >= 2 ? (n - 1) : 0) + " and " + n +
+            ". Increase Max Iterations if you want smaller absolute and relative error.";
+    } else {
+        pill.textContent = "Low Accuracy";
+        pill.classList.add("bad");
+        explain.textContent =
+            "The difference between the last two iterations is still noticeable. Try increasing Max Iterations or picking closer initial values.";
+    }
+
+    document.getElementById("errorPanel").classList.remove("hidden");
+}
+
+// ============================================================
 // UI Wiring
 // ============================================================
 const methodSelect = document.getElementById("methodSelect");
-const fieldG = document.getElementById("fieldG");
 const fieldA = document.getElementById("fieldA");
 const fieldB = document.getElementById("fieldB");
 const fieldX0 = document.getElementById("fieldX0");
@@ -426,17 +575,17 @@ const precisionInput = document.getElementById("inputPrecision");
 
 function updateVisibleFields() {
     const m = methodSelect.value;
-    fieldA.classList.toggle("hidden", m !== "bisection");
-    fieldB.classList.toggle("hidden", m !== "bisection");
-    fieldG.classList.toggle("hidden", m !== "fixedpoint");
-    fieldX0.classList.toggle("hidden", m === "bisection");
+    const isBracket = m === "bisection" || m === "falseposition";
+    fieldA.classList.toggle("hidden", !isBracket);
+    fieldB.classList.toggle("hidden", !isBracket);
+    fieldX0.classList.toggle("hidden", isBracket);
     fieldX1.classList.toggle("hidden", m !== "secant");
 
     if (m === "secant") {
         labelX0.textContent = "First Guess (x0)";
         document.getElementById("inputX0").value = "1";
         document.getElementById("inputX1").value = "2";
-    } else if (m === "fixedpoint" || m === "newton") {
+    } else if (m === "newton") {
         labelX0.textContent = "Initial Guess (x0)";
         document.getElementById("inputX0").value = "1.5";
     }
@@ -459,9 +608,12 @@ function calculate(e) {
     const tableWrap = document.getElementById("tableWrap");
 
     errorBox.classList.add("hidden");
+    document.getElementById("checkBox").classList.add("hidden");
+    document.getElementById("errorPanel").classList.add("hidden");
 
     try {
-        const f = compileExpr(document.getElementById("funcInput").value);
+        const exprText = document.getElementById("funcInput").value.trim();
+        const f = compileExpr(exprText);
         const method = methodSelect.value;
         const maxIter = parseInt(document.getElementById("inputIter").value, 10);
         const precision = getPrecision();
@@ -475,10 +627,10 @@ function calculate(e) {
             const a = parseFloat(document.getElementById("inputA").value);
             const b = parseFloat(document.getElementById("inputB").value);
             res = solveBisection(f, a, b, maxIter, precision);
-        } else if (method === "fixedpoint") {
-            const g = compileExpr(document.getElementById("gInput").value);
-            const x0 = parseFloat(document.getElementById("inputX0").value);
-            res = solveFixedPoint(f, g, x0, maxIter, precision);
+        } else if (method === "falseposition") {
+            const a = parseFloat(document.getElementById("inputA").value);
+            const b = parseFloat(document.getElementById("inputB").value);
+            res = solveFalsePosition(f, a, b, maxIter, precision);
         } else if (method === "newton") {
             const x0 = parseFloat(document.getElementById("inputX0").value);
             res = solveNewton(f, x0, maxIter, precision);
@@ -488,18 +640,24 @@ function calculate(e) {
             res = solveSecant(f, x0, x1, maxIter, precision);
         }
 
-        lastResult = res;
+        lastState = { f, exprText, res, precision };
 
         // Update summary card using selected precision
         document.getElementById("resRoot").textContent = res.root.toFixed(precision);
         document.getElementById("resFx").innerHTML = formatNum(res.fx, precision);
         document.getElementById("resIter").textContent = res.iterations;
+
+        const checkIterInput = document.getElementById("checkIterInput");
+        checkIterInput.max = String(res.iterations);
+        checkIterInput.value = String(res.iterations);
+
         summaryCard.classList.remove("hidden");
 
         renderTable(res, false);
         emptyState.classList.add("hidden");
         tableWrap.classList.remove("hidden");
     } catch (err) {
+        lastState = null;
         summaryCard.classList.add("hidden");
         tableWrap.classList.add("hidden");
         emptyState.classList.remove("hidden");
@@ -516,6 +674,8 @@ methodSelect.addEventListener("change", () => {
 
 precisionInput.addEventListener("change", () => calculate());
 document.getElementById("calcForm").addEventListener("submit", calculate);
+document.getElementById("checkRootBtn").addEventListener("click", runCheckRoot);
+document.getElementById("showErrorBtn").addEventListener("click", runErrorAnalysis);
 
 // ============================================================
 // C++ Source Code & Interactive Line-by-Line Hover Explainer
@@ -538,10 +698,19 @@ double df(double x)
     return -exp(-x) * (cos(x) + sin(x)) - (3.0 * x * x);
 }
 
-// Rearranged function for Fixed-Point: x = cbrt(e^(-x) * cos(x) + 2)
-double g(double x)
+// Verify root by substituting into f(x) and printing Absolute & Relative Error
+void printVerification(double root, double prevRoot, int iterUsed)
 {
-    return cbrt(exp(-x) * cos(x) + 2.0);
+    double fx = f(root);
+    double absErr = fabs(root - prevRoot);
+    double relErr = (root != 0.0) ? (absErr / fabs(root)) : 0.0;
+
+    cout << "\\n--- Root Check & Error Summary ---\\n";
+    cout << "Approximate root after " << iterUsed << " iterations: " << root << endl;
+    cout << "Check f(root) = " << fx << endl;
+    cout << "Absolute Error |x_n - x_(n-1)| = " << absErr << endl;
+    cout << "Relative Error |x_n - x_(n-1)| / |x_n| = " << relErr
+        << " (" << (relErr * 100.0) << "%)" << endl;
 }
 
 double bisection(int precision)
@@ -596,12 +765,14 @@ double bisection(int precision)
 
     double c = a;
     double prevC = a;
+    int used = 0;
 
     cout << fixed << setprecision(precision);
     cout << "\\nIter\\ta\\t\\tb\\t\\tc\\t\\tf(a)\\t\\tf(b)\\t\\tf(c)\\t\\tError\\t\\tUpdate\\n";
 
     for (int i = 1; i <= iterations; i++)
     {
+        used = i;
         c = a + (b - a) / 2.0;
         double fc = f(c);
         double err = (i == 1) ? fabs(b - a) / 2.0 : fabs(c - prevC);
@@ -633,24 +804,27 @@ double bisection(int precision)
             break;
         }
 
-        prevC = c;
+        if (i < iterations)
+        {
+            prevC = c;
+        }
     }
 
-    cout << "\\nRoot after iterations is approximately: " << c << endl;
-    cout << "f(root) = " << f(c) << endl;
-
+    printVerification(c, prevC, used);
     return c;
 }
 
-double fixedPoint(int precision)
+double falsePosition(int precision)
 {
-    double x0, tol;
+    double a, b, tol;
     int iterations;
 
-    cout << "\\n--- Fixed-Point Iteration Method ---\\n";
-    cout << "Using g(x) = cbrt(e^(-x) * cos(x) + 2)\\n";
-    cout << "Enter initial guess (x0): ";
-    cin >> x0;
+    cout << "\\n--- False Position Method (Regula Falsi) ---\\n";
+    cout << "Enter lower bound (a): ";
+    cin >> a;
+
+    cout << "Enter upper bound (b): ";
+    cin >> b;
 
     cout << "Enter number of iterations: ";
     cin >> iterations;
@@ -658,51 +832,94 @@ double fixedPoint(int precision)
     cout << "Enter tolerance (0 to run all iterations): ";
     cin >> tol;
 
-    if (iterations <= 0 || tol < 0)
+    if (iterations <= 0 || tol < 0 || a == b)
     {
         cout << "\\nInvalid input." << endl;
         return 0;
     }
 
-    double x1 = x0;
+    if (a > b)
+    {
+        double temp = a;
+        a = b;
+        b = temp;
+    }
+
+    double fa = f(a);
+    double fb = f(b);
+
+    if (fa == 0.0)
+    {
+        cout << "\\nExact root found at a = " << a << endl;
+        return a;
+    }
+    if (fb == 0.0)
+    {
+        cout << "\\nExact root found at b = " << b << endl;
+        return b;
+    }
+    if ((fa > 0) == (fb > 0))
+    {
+        cout << "\\nInvalid input: f(a) and f(b) must have opposite signs." << endl;
+        return 0;
+    }
+
+    double c = a;
+    double prevC = a;
+    int used = 0;
 
     cout << fixed << setprecision(precision);
-    cout << "\\nIter\\tx_n\\t\\tx_(n+1)\\t\\t|x_(n+1) - x_n|\\tf(x_(n+1))\\n";
+    cout << "\\nIter\\ta\\t\\tb\\t\\tc\\t\\tf(a)\\t\\tf(b)\\t\\tf(c)\\t\\tError\\t\\tUpdate\\n";
 
     for (int i = 1; i <= iterations; i++)
     {
-        x1 = g(x0);
-
-        if (isnan(x1) || isinf(x1))
+        double denom = fb - fa;
+        if (fabs(denom) < 1e-12)
         {
-            cout << "\\nMethod diverged at iteration " << i << "." << endl;
-            return 0;
-        }
-
-        double err = fabs(x1 - x0);
-        double fx1 = f(x1);
-
-        cout << i << "\\t" << x0 << "\\t" << x1 << "\\t" << err << "\\t" << fx1 << endl;
-
-        if (err == 0.0 || fx1 == 0.0)
-        {
-            cout << "\\nConverged to exact value at iteration " << i << "." << endl;
+            cout << "\\nDivision by zero error: f(b) - f(a) is too close to 0." << endl;
             break;
         }
 
-        if (tol > 0 && err < tol)
+        used = i;
+        c = b - (fb * (b - a)) / denom;
+        double fc = f(c);
+        double err = (i == 1) ? fabs(c - a) : fabs(c - prevC);
+
+        cout << i << "\\t" << a << "\\t" << b << "\\t" << c << "\\t"
+            << fa << "\\t" << fb << "\\t" << fc << "\\t" << err << "\\t";
+
+        if (fc == 0.0)
+        {
+            cout << "Exact Root!" << endl;
+            break;
+        }
+        else if ((fa > 0) != (fc > 0))
+        {
+            b = c;
+            fb = fc;
+            cout << "b = c" << endl;
+        }
+        else
+        {
+            a = c;
+            fa = fc;
+            cout << "a = c" << endl;
+        }
+
+        if (tol > 0 && (fabs(fc) < tol || (i > 1 && err < tol)))
         {
             cout << "\\nStopped early: tolerance reached at iteration " << i << "." << endl;
             break;
         }
 
-        x0 = x1;
+        if (i < iterations)
+        {
+            prevC = c;
+        }
     }
 
-    cout << "\\nRoot after iterations is approximately: " << x1 << endl;
-    cout << "f(root) = " << f(x1) << endl;
-
-    return x1;
+    printVerification(c, prevC, used);
+    return c;
 }
 
 double newtonRaphson(int precision)
@@ -727,6 +944,8 @@ double newtonRaphson(int precision)
     }
 
     double x1 = x0;
+    double prevX = x0;
+    int used = 0;
 
     cout << fixed << setprecision(precision);
     cout << "\\nIter\\tx_n\\t\\tf(x_n)\\t\\tf'(x_n)\\t\\tx_(n+1)\\t\\tError\\n";
@@ -742,6 +961,8 @@ double newtonRaphson(int precision)
             return 0;
         }
 
+        used = i;
+        prevX = x0;
         x1 = x0 - (fx / dfx);
 
         if (isnan(x1) || isinf(x1))
@@ -770,9 +991,7 @@ double newtonRaphson(int precision)
         x0 = x1;
     }
 
-    cout << "\\nRoot after iterations is approximately: " << x1 << endl;
-    cout << "f(root) = " << f(x1) << endl;
-
+    printVerification(x1, prevX, used);
     return x1;
 }
 
@@ -801,8 +1020,10 @@ double secant(int precision)
     }
 
     double x2 = x1;
+    double prevX = x1;
     double fx0 = f(x0);
     double fx1 = f(x1);
+    int used = 0;
 
     cout << fixed << setprecision(precision);
     cout << "\\nIter\\tx_(n-1)\\t\\tx_n\\t\\tf(x_(n-1))\\tf(x_n)\\t\\tx_(n+1)\\t\\tError\\n";
@@ -817,6 +1038,8 @@ double secant(int precision)
             break;
         }
 
+        used = i;
+        prevX = x1;
         x2 = x1 - (fx1 * (x1 - x0)) / denom;
 
         if (isnan(x2) || isinf(x2))
@@ -848,9 +1071,7 @@ double secant(int precision)
         fx1 = f(x2);
     }
 
-    cout << "\\nRoot after iterations is approximately: " << x2 << endl;
-    cout << "f(root) = " << f(x2) << endl;
-
+    printVerification(x2, prevX, used);
     return x2;
 }
 
@@ -873,7 +1094,7 @@ int main()
     {
         cout << "\\nEnter the method you want to use:" << endl;
         cout << "1. Bisection Method" << endl;
-        cout << "2. Fixed-Point Iteration" << endl;
+        cout << "2. False Position Method (Regula Falsi)" << endl;
         cout << "3. Newton-Raphson Method" << endl;
         cout << "4. Secant Method" << endl;
         cout << "Choice: ";
@@ -885,7 +1106,7 @@ int main()
         }
         else if (x == 2)
         {
-            fixedPoint(precision);
+            falsePosition(precision);
         }
         else if (x == 3)
         {
@@ -920,11 +1141,12 @@ const CPP_LINES = CPP_SOURCE.split("\n");
 
 function getSectionName(lineNum) {
     if (lineNum <= 6) return "Headers & Setup";
-    if (lineNum <= 24) return "Math Functions";
-    if (lineNum <= 122) return "Bisection Method";
-    if (lineNum <= 185) return "Fixed-Point Iteration";
-    if (lineNum <= 256) return "Newton-Raphson Method";
-    if (lineNum <= 334) return "Secant Method";
+    if (lineNum <= 18) return "Math Functions";
+    if (lineNum <= 33) return "Root Check & Errors";
+    if (lineNum <= 134) return "Bisection Method";
+    if (lineNum <= 242) return "False Position Method";
+    if (lineNum <= 315) return "Newton-Raphson Method";
+    if (lineNum <= 395) return "Secant Method";
     return "Main Menu Loop";
 }
 
@@ -957,7 +1179,7 @@ function explainCppLine(rawLine, lineNum) {
         return {
             section,
             what: "Includes C++ math functions.",
-            why: "Gives us exp(), cos(), sin(), cbrt(), fabs(), isnan(), and isinf() for our hard nonlinear equation."
+            why: "Gives us exp(), cos(), sin(), fabs(), isnan(), and isinf() for our hard nonlinear equation."
         };
     }
     if (t === "#include <iomanip>") {
@@ -1009,277 +1231,298 @@ function explainCppLine(rawLine, lineNum) {
             why: "Obtained by applying the product rule to e^(-x)*cos(x) and the power rule to -x^3 + 2."
         };
     }
-    if (t === "double g(double x)") {
+    if (t.startsWith("void printVerification(")) {
         return {
             section,
-            what: "Defines the iteration function g(x) where x = g(x) is equivalent to f(x) = 0.",
-            why: "Fixed-Point Iteration repeatedly computes x_(n+1) = g(x_n) until x stops changing."
+            what: "Defines a helper that checks the final root by plugging it back into f(x) and computing errors.",
+            why: "Proves to the user (and doctor) that the approximate root actually makes f(root) ~ 0 with tiny Absolute and Relative Error."
         };
     }
-    if (t.includes("cbrt(exp(-x)")) {
+    if (t === "double fx = f(root);") {
         return {
             section,
-            what: "Computes the cube root of (e^(-x) * cos(x) + 2).",
-            why: "Rearranging x^3 = e^(-x)cos(x) + 2 gives |g'(x)| ~ 0.071 < 1 near the root so it converges fast; cbrt() also works safely for negative inputs unlike pow(..., 1/3)."
+            what: "Substitutes the approximate root back into the original function f(x).",
+            why: "If our answer is a true root, f(root) should be very close to 0."
+        };
+    }
+    if (t === "double absErr = fabs(root - prevRoot);") {
+        return {
+            section,
+            what: "Calculates the Absolute Approximate Error |x_n - x_(n-1)|.",
+            why: "Measures the raw distance between the last two iterations to confirm convergence."
+        };
+    }
+    if (t.includes("double relErr =")) {
+        return {
+            section,
+            what: "Calculates the Relative Approximate Error |x_n - x_(n-1)| / |x_n| (guarding against root = 0).",
+            why: "Relative error scales the error by the size of the root, showing how many significant digits are accurate."
+        };
+    }
+    if (t.startsWith("printVerification(")) {
+        return {
+            section,
+            what: "Calls printVerification() to substitute the root into f(x) and show Absolute & Relative Errors.",
+            why: "Runs the same clear verification check at the end of all 4 numerical methods."
         };
     }
     if (t.startsWith("double bisection(")) {
         return {
             section,
             what: "Declares the Bisection Method function, taking the user's chosen decimal precision.",
-            why: "Keeps each numerical method modular in its own function and returns the final root."
+            why: "Bisection always converges as long as f(a) and f(b) have opposite signs."
         };
     }
-    if (t.startsWith("double fixedPoint(")) {
+    if (t.startsWith("double falsePosition(")) {
         return {
             section,
-            what: "Declares the Fixed-Point Iteration method function.",
-            why: "Separates Fixed-Point logic cleanly from the other methods while sharing the same precision parameter."
+            what: "Declares the False Position (Regula Falsi) method function.",
+            why: "Combines the speed of Secant's linear interpolation with Bisection's guaranteed root bracketing."
         };
     }
     if (t.startsWith("double newtonRaphson(")) {
         return {
             section,
             what: "Declares the Newton-Raphson method function.",
-            why: "Encapsulates tangent-line iteration and its derivative safety checks in one reusable function."
+            why: "Uses tangent lines for very fast quadratic convergence near a simple root."
         };
     }
     if (t.startsWith("double secant(")) {
         return {
             section,
             what: "Declares the Secant method function.",
-            why: "Implements the derivative-free two-point secant approximation in its own clean module."
+            why: "Approximates the derivative with two points so you never have to compute f'(x) manually."
         };
     }
     if (t.includes("double a, b, tol;") || t.includes("double x0, tol;") || t.includes("double x0, x1, tol;")) {
         return {
             section,
-            what: "Declares double-precision variables for the initial inputs and stopping tolerance.",
-            why: "double provides ~15-17 significant digits, essential for accurate numerical analysis over many iterations."
+            what: "Declares double-precision variables for initial inputs and tolerance.",
+            why: "double provides ~15-17 significant digits, essential for accurate numerical calculations."
         };
     }
-    if (t === "int iterations;" || t === "int x;" || t === "int precision;") {
+    if (t === "int iterations;" || t === "int x;" || t === "int precision;" || t === "int used = 0;") {
         return {
             section,
-            what: "Declares an integer variable for whole-number settings or menu choices.",
-            why: "Iteration counts, decimal precision, and menu options are always whole numbers."
+            what: "Declares an integer variable for iteration counts, precision, or menu choices.",
+            why: "Counts, precision digits, and menu options are whole numbers."
         };
     }
     if (t.startsWith("cin >>")) {
         return {
             section,
-            what: "Reads the user's input from the keyboard into the variable.",
-            why: "Lets you test different intervals, initial guesses, large iteration counts, and tolerances without recompiling."
+            what: "Reads the user's input from the keyboard.",
+            why: "Lets you test different intervals, initial guesses, large iteration counts, and tolerances interactively."
         };
     }
     if (t.includes("iterations <= 0") || t.includes("precision < 1")) {
         return {
             section,
-            what: "Validates that the user entered sensible input values.",
-            why: "Prevents zero/negative iterations, negative tolerances, identical endpoints, or invalid precision from breaking the math."
+            what: "Validates that the user entered valid positive values.",
+            why: "Prevents invalid iterations, negative tolerance, identical bounds, or out-of-range precision from breaking calculations."
         };
     }
     if (t === "if (a > b)" || t.includes("double temp = a;") || t === "a = b;" || t === "b = temp;") {
         return {
             section,
             what: "Swaps a and b if the user entered the bounds in reverse order.",
-            why: "Guarantees a is always the lower bound and b is the upper bound so the table stays clean and consistent."
+            why: "Guarantees a is always the lower bound and b is the upper bound."
         };
     }
     if (t === "double fa = f(a);" || t === "double fb = f(b);") {
         return {
             section,
             what: "Evaluates and stores f(a) or f(b) once before the loop starts.",
-            why: "Avoids calling exp() and cos() repeatedly on the same endpoint every iteration (faster and cleaner)."
+            why: "Avoids recalculating exp() and cos() on the same endpoint every iteration."
         };
     }
     if (t === "if (fa == 0.0)" || t === "if (fb == 0.0)") {
         return {
             section,
             what: "Checks whether either endpoint is already an exact root.",
-            why: "If f(a) = 0 or f(b) = 0, no iterations are needed — we can return the exact root immediately."
+            why: "If f(a) = 0 or f(b) = 0, we can return the exact root immediately without looping."
         };
     }
     if (t === "if ((fa > 0) == (fb > 0))") {
         return {
             section,
             what: "Checks if f(a) and f(b) have the same sign (both positive or both negative).",
-            why: "Bisection requires opposite signs (Intermediate Value Theorem). Comparing signs directly avoids floating-point overflow/underflow that can happen with fa * fb > 0."
+            why: "Both Bisection and False Position require opposite signs (Intermediate Value Theorem). Comparing signs directly avoids overflow from fa * fb > 0."
         };
     }
     if (t.includes("cout << fixed << setprecision(precision);")) {
         return {
             section,
-            what: "Sets fixed-point output with the exact number of digits after the decimal point chosen by the user.",
-            why: "Keeps every column in the iteration table aligned and lets you inspect accuracy up to 15 decimal places."
+            what: "Sets fixed-point output with the exact number of digits after the dot chosen by the user.",
+            why: "Keeps every table column aligned and lets you inspect accuracy up to 15 decimal places."
         };
     }
     if (t.startsWith("for (int i = 1; i <= iterations; i++)")) {
         return {
             section,
             what: "Runs the main iteration loop from iteration 1 up to the requested number of iterations.",
-            why: "Repeats the numerical approximation step so the error shrinks on every iteration."
+            why: "Repeats the numerical step so each pass narrows in closer to the true root."
         };
     }
     if (t === "c = a + (b - a) / 2.0;") {
         return {
             section,
             what: "Calculates the midpoint c of the current interval [a, b].",
-            why: "Mathematically equal to (a + b) / 2, but written as a + (b - a) / 2.0 to prevent overflow when a and b are very large."
+            why: "Equivalent to (a + b) / 2, written as a + (b - a) / 2.0 to avoid floating-point overflow for huge bounds."
+        };
+    }
+    if (t === "c = b - (fb * (b - a)) / denom;") {
+        return {
+            section,
+            what: "Computes the False Position x-intercept c of the chord joining (a, f(a)) and (b, f(b)).",
+            why: "Uses the function heights f(a) and f(b) to estimate where the curve crosses zero, usually converging faster than Bisection."
         };
     }
     if (t.includes("double err = (i == 1)")) {
         return {
             section,
-            what: "Computes the approximation error for the current Bisection step.",
-            why: "On iteration 1 we use half the interval width (b - a)/2; on later steps we use |c_new - c_old| to track convergence."
+            what: "Computes the step error for the current iteration.",
+            why: "Tracks how much the root approximation changed so we can measure convergence and check tolerance."
         };
     }
     if (t === "else if ((fa > 0) != (fc > 0))") {
         return {
             section,
             what: "Checks whether f(a) and f(c) have opposite signs.",
-            why: "If signs differ, the root lies in the left half [a, c], so we move the upper bound b to c; otherwise it lies in the right half [c, b], so we move a to c."
+            why: "If signs differ, the root is in [a, c] so we set b = c; otherwise the root is in [c, b] so we set a = c, keeping the root bracketed."
         };
     }
     if (t === "b = c;" || t === "fb = fc;" || t === "a = c;" || t === "fa = fc;") {
         return {
             section,
-            what: "Updates the active bracket endpoint and its cached function value.",
-            why: "Cuts the search interval in half while keeping the root bracketed and avoiding redundant f(x) evaluations."
-        };
-    }
-    if (t === "x1 = g(x0);") {
-        return {
-            section,
-            what: "Applies the Fixed-Point formula x_(n+1) = g(x_n).",
-            why: "Each pass feeds the previous estimate back into g(x) to approach the fixed point where x = g(x)."
+            what: "Updates the bracket endpoint and its cached function value.",
+            why: "Shrinks the interval containing the root while reusing f(c) so f() is only called once per iteration."
         };
     }
     if (t.includes("isnan(") || t.includes("isinf(")) {
         return {
             section,
             what: "Checks whether the new approximation became NaN (Not a Number) or Infinity.",
-            why: "Open methods (Fixed-Point, Newton, Secant) can diverge for bad guesses; catching this stops garbage output cleanly."
+            why: "Open methods (Newton and Secant) can diverge for poor guesses; catching this stops invalid output cleanly."
         };
     }
     if (t === "double fx = f(x0);" || t === "double dfx = df(x0);") {
         return {
             section,
             what: "Evaluates f(x_n) and its derivative f'(x_n) at the current guess.",
-            why: "Newton-Raphson needs both the function height and slope at x_n to project the tangent line onto the x-axis."
+            why: "Newton-Raphson needs both the height and slope at x_n to find where the tangent hits the x-axis."
         };
     }
     if (t.includes("fabs(dfx) < 1e-12")) {
         return {
             section,
-            what: "Checks if the derivative f'(x_n) is zero or dangerously close to zero.",
-            why: "Dividing by f'(x) = 0 crashes or sends the tangent line to infinity; stopping early protects the program."
+            what: "Checks if the derivative f'(x_n) is zero or nearly zero.",
+            why: "Dividing by f'(x) = 0 fails because a horizontal tangent never crosses the x-axis."
         };
     }
     if (t === "x1 = x0 - (fx / dfx);") {
         return {
             section,
-            what: "Computes the Newton-Raphson update x_(n+1) = x_n - f(x_n) / f'(x_n).",
-            why: "This is the x-intercept of the tangent line at x_n and gives rapid quadratic convergence near a simple root."
+            what: "Computes the Newton-Raphson step x_(n+1) = x_n - f(x_n) / f'(x_n).",
+            why: "Gives the x-intercept of the tangent line at x_n for rapid quadratic convergence."
         };
     }
-    if (t === "double denom = fx1 - fx0;") {
+    if (t === "double denom = fb - fa;" || t === "double denom = fx1 - fx0;") {
         return {
             section,
-            what: "Computes the denominator f(x_n) - f(x_(n-1)) for the Secant formula.",
-            why: "Storing it in a variable lets us check for division by zero before computing x_(n+1)."
+            what: "Computes the denominator of the False Position / Secant formula.",
+            why: "Storing it first lets us check for division by zero before dividing."
         };
     }
     if (t.includes("fabs(denom) < 1e-12")) {
         return {
             section,
-            what: "Guards against dividing by zero when f(x_n) and f(x_(n-1)) are nearly equal.",
-            why: "Near convergence (or on flat curves) fx1 - fx0 approaches 0; stopping avoids NaN/Inf."
+            what: "Guards against dividing by zero when two function values are almost identical.",
+            why: "Prevents NaN/Inf if the chord becomes horizontal or the method already converged."
         };
     }
     if (t === "x2 = x1 - (fx1 * (x1 - x0)) / denom;") {
         return {
             section,
             what: "Computes the Secant update x_(n+1) = x_n - f(x_n)*(x_n - x_(n-1)) / (f(x_n) - f(x_(n-1))).",
-            why: "Replaces the exact derivative in Newton's method with a secant slope through the last two points."
+            why: "Replaces Newton's derivative with a secant slope through the last two points."
         };
     }
     if (t.includes("double err = fabs(")) {
         return {
             section,
             what: "Computes the absolute step error |x_new - x_old|.",
-            why: "Measures how much the estimate moved on this step so we know when the method has converged."
+            why: "Measures how much the estimate changed on this iteration."
         };
     }
     if (t.includes("tol > 0 &&")) {
         return {
             section,
             what: "Checks whether the error dropped below the user's tolerance threshold.",
-            why: "Lets the loop stop early once desired accuracy is reached, while entering tol = 0 forces all iterations to run."
+            why: "Stops early once desired accuracy is achieved, while tol = 0 forces all iterations to run."
         };
     }
-    if (t === "x0 = x1;" || t === "fx0 = fx1;" || t === "x1 = x2;" || t === "fx1 = f(x2);" || t === "prevC = c;") {
+    if (t === "x0 = x1;" || t === "fx0 = fx1;" || t === "x1 = x2;" || t === "fx1 = f(x2);" || t === "prevC = c;" || t === "prevX = x0;" || t === "prevX = x1;" || t === "used = i;") {
         return {
             section,
-            what: "Shifts the variables forward to prepare for the next iteration.",
-            why: "In iterative methods, the new approximation becomes the input for the next pass."
+            what: "Updates tracking variables for the next iteration and final error check.",
+            why: "Preserves the previous estimate x_(n-1) so we can compute exact Absolute & Relative Error after the loop."
         };
     }
     if (t === "break;") {
         return {
             section,
             what: "Exits the current loop immediately.",
-            why: "Stops running unnecessary iterations once the exact root, tolerance, or exit choice is reached."
+            why: "Stops running unnecessary iterations once the exact root, tolerance, or exit option is reached."
         };
     }
     if (t === "continue;") {
         return {
             section,
             what: "Jumps back to the top of the menu loop.",
-            why: "Lets the user pick and run another numerical method without restarting the program."
+            why: "Lets the user pick and run another method without restarting the program."
         };
     }
     if (t.startsWith("return ")) {
         return {
             section,
-            what: t === "return 0;" ? "Returns 0 to signal early exit or normal program completion." : "Returns the final approximated root from the function.",
-            why: "Matches the function's return type and passes the computed result back to the caller."
+            what: t === "return 0;" ? "Returns 0 to signal early exit or normal completion." : "Returns the final approximated root.",
+            why: "Matches the function return type and hands back the computed root."
         };
     }
     if (t === "while (true)") {
         return {
             section,
-            what: "Starts an interactive menu loop that keeps running until the user chooses to exit.",
-            why: "Lets you test Bisection, Fixed-Point, Newton-Raphson, and Secant one after another in a single run."
+            what: "Starts an interactive menu loop until the user chooses to exit.",
+            why: "Allows comparing all 4 methods one after another in a single run."
         };
     }
     if (t.startsWith("cout <<") || t.startsWith("<< ")) {
         return {
             section,
-            what: "Prints prompts, table headers, iteration values, or the final root summary to the console.",
-            why: "Gives clear, tab-aligned output so every iteration step can be verified against hand calculations."
+            what: "Prints prompts, table headers, iteration values, or verification results to the console.",
+            why: "Produces clear, tab-aligned output that is easy to check against hand calculations."
         };
     }
     if (t.startsWith("if (x ==") || t.startsWith("else if (x ==") || t === "else") {
         return {
             section,
             what: "Routes execution based on the user's menu choice.",
-            why: "Connects options 1-4 to their corresponding numerical method functions and catches invalid inputs."
+            why: "Connects options 1-4 to their corresponding numerical method functions."
         };
     }
     if (t.endsWith("(precision);")) {
         return {
             section,
-            what: "Calls the selected numerical method and passes the user's decimal precision.",
-            why: "Runs the chosen algorithm while keeping the chosen setprecision consistent across methods."
+            what: "Calls the chosen numerical method with the user's decimal precision.",
+            why: "Runs the selected algorithm while keeping setprecision consistent across all methods."
         };
     }
 
     return {
         section,
         what: "Executes step: " + t,
-        why: "Part of the " + section + " logic to compute and display the root approximation accurately."
+        why: "Part of the " + section + " logic to compute and verify the root approximation."
     };
 }
 
@@ -1320,7 +1563,6 @@ function renderCppLinesOnce() {
     codeRendered = true;
 }
 
-// Single delegated hover/click listener (fast, zero mousemove lag)
 codeLinesEl.addEventListener("mouseover", (e) => {
     const lineEl = e.target.closest(".code-line");
     if (!lineEl || lineEl === activeLineEl) return;

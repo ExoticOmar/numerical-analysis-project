@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Numerical Methods Calculator</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
     <div class="page">
@@ -41,13 +41,18 @@
                     <div class="field">
                         <label for="funcInput">Function f(x)</label>
                         <input type="text" id="funcInput" value="exp(-x)*cos(x) - x^3 + 2" placeholder="e.g., exp(-x)*cos(x) - x^3 + 2" required>
+                        <div class="func-help">
+                            <strong>How to enter a function:</strong> Use <code>x</code> as the variable with <code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>^</code> (power) and parentheses <code>( )</code>.<br>
+                            <strong>Supported:</strong> <code>exp(x)</code>, <code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code>, <code>sqrt(x)</code>, <code>cbrt(x)</code>, <code>ln(x)</code>, <code>log10(x)</code>, <code>abs(x)</code>, <code>pi</code>, <code>e</code>.<br>
+                            <strong>Examples:</strong> <code>x^3 + 4*x^2 - 10</code> &middot; <code>x*log10(x) - 1.2</code>
+                        </div>
                     </div>
 
                     <div class="field">
                         <label for="methodSelect">Method</label>
                         <select id="methodSelect">
                             <option value="bisection">Bisection Method</option>
-                            <option value="fixedpoint">Fixed-Point Iteration</option>
+                            <option value="falseposition">False Position Method (Regula Falsi)</option>
                             <option value="newton">Newton-Raphson Method</option>
                             <option value="secant">Secant Method</option>
                         </select>
@@ -55,13 +60,7 @@
 
                     <div class="divider"></div>
 
-                    <!-- Fixed-Point g(x) -->
-                    <div class="field hidden" id="fieldG">
-                        <label for="gInput">Function g(x) <span class="hint">(x = g(x))</span></label>
-                        <input type="text" id="gInput" value="cbrt(exp(-x)*cos(x) + 2)" placeholder="e.g., cbrt(exp(-x)*cos(x) + 2)">
-                    </div>
-
-                    <!-- Bisection [a, b] -->
+                    <!-- Bisection & False Position [a, b] -->
                     <div class="field" id="fieldA">
                         <label for="inputA">Interval Start (a)</label>
                         <input type="number" id="inputA" step="any" value="1">
@@ -72,7 +71,7 @@
                         <input type="number" id="inputB" step="any" value="2">
                     </div>
 
-                    <!-- Single / Two Initial Guesses -->
+                    <!-- Newton & Secant Initial Guesses -->
                     <div class="field hidden" id="fieldX0">
                         <label for="inputX0" id="labelX0">Initial Guess (x0)</label>
                         <input type="number" id="inputX0" step="any" value="1.5">
@@ -114,7 +113,7 @@
                 </div>
             </section>
 
-            <!-- Right Panel: Summary & Iteration Table -->
+            <!-- Right Panel: Summary, Verification Tools & Iteration Table -->
             <section class="results-col">
                 <div id="errorBox" class="card error-card hidden"></div>
 
@@ -133,6 +132,63 @@
                             <div class="metric-label">Total Iterations</div>
                             <div class="metric-value" id="resIter">-</div>
                         </div>
+                    </div>
+
+                    <!-- Check Root & Error Buttons -->
+                    <div class="verify-bar">
+                        <div class="check-iter-group">
+                            <label for="checkIterInput">After iter #</label>
+                            <input type="number" id="checkIterInput" min="1" value="1">
+                            <button type="button" id="checkRootBtn" class="tool-btn">Check Root in f(x)</button>
+                        </div>
+                        <button type="button" id="showErrorBtn" class="tool-btn accent-btn">Absolute &amp; Relative Error</button>
+                    </div>
+
+                    <!-- Check Root Substitution Box -->
+                    <div id="checkBox" class="verify-panel hidden">
+                        <div class="verify-panel-header">
+                            <span class="verify-title" id="checkTitle">Root Verification</span>
+                            <span class="status-pill" id="checkStatus">Verified</span>
+                        </div>
+                        <div class="verify-sub-line">
+                            <span class="verify-key">Approximate Root:</span>
+                            <span class="mono-val" id="checkRootVal">-</span>
+                        </div>
+                        <div class="verify-sub-line">
+                            <span class="verify-key">Substituted into f(x):</span>
+                            <div class="sub-formula" id="checkFormula">-</div>
+                        </div>
+                        <div class="verify-sub-line">
+                            <span class="verify-key">Result f(x):</span>
+                            <span class="mono-val highlight-val" id="checkFxVal">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Absolute & Relative Error Box -->
+                    <div id="errorPanel" class="verify-panel hidden">
+                        <div class="verify-panel-header">
+                            <span class="verify-title">Last Iteration Error Analysis</span>
+                            <span class="status-pill" id="errStatus">Accurate</span>
+                        </div>
+                        <div class="error-metrics-grid">
+                            <div class="err-metric">
+                                <div class="err-metric-label">Absolute Error |x<sub>n</sub> - x<sub>n-1</sub>|</div>
+                                <div class="err-metric-val" id="valAbsErr">-</div>
+                            </div>
+                            <div class="err-metric">
+                                <div class="err-metric-label">Relative Error |x<sub>n</sub> - x<sub>n-1</sub>| / |x<sub>n</sub>|</div>
+                                <div class="err-metric-val" id="valRelErr">-</div>
+                            </div>
+                            <div class="err-metric">
+                                <div class="err-metric-label">Relative Error (%)</div>
+                                <div class="err-metric-val" id="valRelPct">-</div>
+                            </div>
+                            <div class="err-metric">
+                                <div class="err-metric-label">Residual Error |f(x<sub>n</sub>)|</div>
+                                <div class="err-metric-val" id="valResidual">-</div>
+                            </div>
+                        </div>
+                        <p class="err-explain" id="errExplain"></p>
                     </div>
                 </div>
 
@@ -181,13 +237,13 @@
                     </div>
                     <div class="explainer-block">
                         <div class="explainer-label">Why we did it</div>
-                        <p id="expWhy">Every key math step, validation check, and formatting choice is explained here so you can review or present the code easily.</p>
+                        <p id="expWhy">Every math formula, safety check, and error calculation is explained here so you can understand and present every line confidently.</p>
                     </div>
                 </aside>
             </div>
         </div>
     </div>
 
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
