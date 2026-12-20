@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Numerical Methods Calculator</title>
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
     <div class="page">
@@ -35,7 +35,6 @@
         </header>
 
         <main class="layout">
-            <!-- Left Panel: Inputs & Team Credits -->
             <section class="card control-card">
                 <form id="calcForm">
                     <div class="field">
@@ -50,15 +49,12 @@
                         <label for="methodSelect">Method</label>
                         <select id="methodSelect">
                             <option value="bisection">Bisection Method</option>
-                            <option value="falseposition">False Position Method (Regula Falsi)</option>
                             <option value="newton">Newton-Raphson Method</option>
-                            <option value="secant">Secant Method</option>
                         </select>
                     </div>
 
                     <div class="divider"></div>
 
-                    <!-- Bisection & False Position [a, b] -->
                     <div class="field" id="fieldA">
                         <label for="inputA">Interval Start (a)</label>
                         <input type="number" id="inputA" step="any" value="1">
@@ -69,15 +65,9 @@
                         <input type="number" id="inputB" step="any" value="2">
                     </div>
 
-                    <!-- Newton & Secant Initial Guesses -->
                     <div class="field hidden" id="fieldX0">
-                        <label for="inputX0" id="labelX0">Initial Guess (x0)</label>
+                        <label for="inputX0">Initial Guess (x0)</label>
                         <input type="number" id="inputX0" step="any" value="1.5">
-                    </div>
-
-                    <div class="field hidden" id="fieldX1">
-                        <label for="inputX1">Second Guess (x1)</label>
-                        <input type="number" id="inputX1" step="any" value="2">
                     </div>
 
                     <div class="field-row">
@@ -103,15 +93,12 @@
                 <div class="credits">
                     <div class="credits-title">Project Team</div>
                     <ul class="team-list" id="teamList">
-                        <li><span>Member 1</span> <span class="member-id">ID: 00000000</span></li>
-                        <li><span>Member 2</span> <span class="member-id">ID: 00000000</span></li>
-                        <li><span>Member 3</span> <span class="member-id">ID: 00000000</span></li>
-                        <li><span>Member 4</span> <span class="member-id">ID: 00000000</span></li>
+                        <li><span>Omar Mallah</span> <span class="member-id">ID: 202510172</span></li>
+                        <li><span>Aws Sami Ghaith</span> <span class="member-id">ID: 202513041</span></li>
                     </ul>
                 </div>
             </section>
 
-            <!-- Right Panel: Summary, Verification Tools & Iteration Table -->
             <section class="results-col">
                 <div id="errorBox" class="card error-card hidden"></div>
 
@@ -132,12 +119,10 @@
                         </div>
                     </div>
 
-                    <!-- Toggle Absolute & Relative Error -->
                     <div class="verify-bar">
                         <button type="button" id="showErrorBtn" class="tool-btn accent-btn" aria-expanded="false">Show Absolute &amp; Relative Error</button>
                     </div>
 
-                    <!-- Absolute & Relative Error Box -->
                     <div id="errorPanel" class="verify-panel hidden">
                         <div class="verify-panel-header">
                             <span class="verify-title">Last Iteration Error Analysis</span>
@@ -176,7 +161,6 @@
         </main>
     </div>
 
-    <!-- C++ Code Modal with Hover Line Explainer -->
     <div id="codeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-box">
             <div class="modal-header">
@@ -195,20 +179,20 @@
 
                 <aside class="explainer-pane" id="explainerPane">
                     <div class="explainer-badge" id="expBadge">Line Explainer</div>
-                    <pre class="explainer-snippet" id="expSnippet">// Hover any line on the left</pre>
+                    <pre class="explainer-snippet" id="expSnippet">Hover any line on the left</pre>
                     <div class="explainer-block">
                         <div class="explainer-label">What it does</div>
-                        <p id="expWhat">Move your mouse over any line of C++ code to see a clear explanation of what that line does.</p>
+                        <p id="expWhat">Move your mouse over any line of C++ code to see what that line does.</p>
                     </div>
                     <div class="explainer-block">
                         <div class="explainer-label">Why we did it</div>
-                        <p id="expWhy">Every math formula, safety check, and error calculation is explained here so you can understand and present every line confidently.</p>
+                        <p id="expWhy">Shows why each math formula, check, or formatting choice was used.</p>
                     </div>
                 </aside>
             </div>
         </div>
     </div>
 
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
 </body>
 </html>
