@@ -15,3 +15,5 @@ $$f(x) = e^{-x}\cos(x) - x^3 + 2$$
 ## Project Team
 - **Omar Mallah** — ID: `202510172`
 - **Aws Sami Ghaith** — ID: `202513041`
+- **Mosab Moien Ratrout** — ID: `202512234`
+- **Husam Yasin** — ID: `202510449`
